@@ -16,10 +16,12 @@ import {
   IdCard
 } from 'lucide-react';
 import { CATEGORIES } from '../lib/constants.js';
+import { isItemReporter } from '../utils/ownership.js';
 
 export const ItemDetailsModal = ({
   item,
   claims,
+  currentProfile,
   isOpen,
   onClose,
   onClaimItem,
@@ -29,6 +31,8 @@ export const ItemDetailsModal = ({
   onViewProfile,
 }) => {
   if (!isOpen || !item) return null;
+
+  const isReporter = isItemReporter(item, currentProfile);
 
   const categoryMeta = CATEGORIES.find((c) => c.id === item.category) || {
     label: item.category,
@@ -206,11 +210,17 @@ export const ItemDetailsModal = ({
                     </div>
 
                     <div className="p-2 rounded-lg bg-slate-50 border border-slate-100 text-slate-700">
-                      <strong>Submitted Proof:</strong> {claim.proofDetails}
+                      <strong>Submitted Proof:</strong>{' '}
+                      {isReporter ||
+                      (currentProfile?.rollNumber &&
+                        claim.claimantRollNo?.toUpperCase() ===
+                          currentProfile.rollNumber.trim().toUpperCase())
+                        ? claim.proofDetails
+                        : 'Confidential — visible only to the item reporter.'}
                     </div>
 
-                    {/* Verification Actions for Finder */}
-                    {claim.status === 'PENDING' && (
+                    {/* Verification Actions for Reporter */}
+                    {isReporter && claim.status === 'PENDING' && (
                       <div className="pt-2 flex items-center gap-2">
                         <button
                           onClick={() => onApproveClaim(claim.id)}
@@ -239,7 +249,12 @@ export const ItemDetailsModal = ({
         {/* Modal Footer Actions */}
         <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            {item.status !== 'RETURNED' ? (
+            {item.status === 'RETURNED' ? (
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                Case Resolved
+              </span>
+            ) : isReporter ? (
               <button
                 onClick={() => onMarkReturned(item.id)}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200 transition-colors cursor-pointer"
@@ -248,12 +263,7 @@ export const ItemDetailsModal = ({
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Mark as Returned</span>
               </button>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                Case Resolved
-              </span>
-            )}
+            ) : null}
           </div>
 
           <div className="flex items-center gap-2">
@@ -263,7 +273,7 @@ export const ItemDetailsModal = ({
             >
               Close
             </button>
-            {item.status !== 'RETURNED' && (
+            {!isReporter && item.status !== 'RETURNED' && (
               <button
                 onClick={() => {
                   onClose();

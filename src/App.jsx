@@ -17,6 +17,7 @@ import { Footer } from './components/Footer.jsx';
 import { itemService } from './services/itemService.js';
 import { profileService } from './services/profileService.js';
 import { emailService } from './services/emailService.js';
+import { isItemReporter } from './utils/ownership.js';
 import { Search, SearchX, Sparkles, Filter, PackageSearch, CheckCircle2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -189,6 +190,9 @@ export default function App() {
   const handleOpenClaimModal = (item) => {
     if (!currentProfile) {
       setIsLoginModalOpen(true);
+      return;
+    }
+    if (isItemReporter(item, currentProfile)) {
       return;
     }
     setSelectedItemForClaim(item);
@@ -483,8 +487,11 @@ export default function App() {
               <ItemCard
                 key={item.id}
                 item={item}
+                claims={claims}
+                currentProfile={currentProfile}
                 onOpenDetails={handleOpenDetails}
                 onClaimItem={handleOpenClaimModal}
+                onApproveClaim={handleApproveClaim}
                 onViewProfile={handleViewProfile}
               />
             ))}
@@ -524,6 +531,7 @@ export default function App() {
       <ItemDetailsModal
         item={selectedItemForDetails}
         claims={claims}
+        currentProfile={currentProfile}
         isOpen={isDetailsModalOpen}
         onClose={() => setIsDetailsModalOpen(false)}
         onClaimItem={handleOpenClaimModal}

@@ -10,14 +10,19 @@ import {
   ArrowRight,
   ShieldAlert,
   IdCard,
-  Phone
+  Phone,
+  Check
 } from 'lucide-react';
 import { CATEGORIES } from '../lib/constants.js';
+import { isItemReporter } from '../utils/ownership.js';
 
 export const ItemCard = ({
   item,
+  claims = [],
+  currentProfile,
   onOpenDetails,
   onClaimItem,
+  onApproveClaim,
   onViewProfile,
 }) => {
   const categoryMeta = CATEGORIES.find((c) => c.id === item.category) || {
@@ -74,6 +79,11 @@ export const ItemCard = ({
   };
 
   const isFound = item.reportType === 'FOUND';
+  const isReporter = isItemReporter(item, currentProfile);
+  const pendingClaims = claims.filter(
+    (c) => c.itemId === item.id && c.status === 'PENDING'
+  );
+  const firstPendingClaim = pendingClaims[0];
 
   return (
     <div className="group bg-white rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-xl hover:border-purple-200 transition-all duration-300 flex flex-col overflow-hidden">
@@ -197,17 +207,40 @@ export const ItemCard = ({
 
         {/* Card Footer Actions */}
         <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center gap-2">
-          {item.status !== 'RETURNED' ? (
+          {item.status === 'RETURNED' ? (
+            <div className="flex-1 text-center py-2 text-xs font-bold text-emerald-700 bg-emerald-50 rounded-full border border-emerald-200">
+              Resolved & Returned
+            </div>
+          ) : isReporter ? (
+            firstPendingClaim ? (
+              <button
+                onClick={() =>
+                  pendingClaims.length === 1 && onApproveClaim
+                    ? onApproveClaim(firstPendingClaim.id)
+                    : onOpenDetails(item)
+                }
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all shadow-sm cursor-pointer"
+                title={`Approve claim by ${firstPendingClaim.claimantName}`}
+              >
+                <Check className="w-4 h-4" />
+                <span>
+                  {pendingClaims.length > 1
+                    ? `Approve Claims (${pendingClaims.length})`
+                    : 'Approve Claim'}
+                </span>
+              </button>
+            ) : (
+              <div className="flex-1 text-center py-2.5 px-3 text-xs font-semibold text-slate-500 bg-slate-50 rounded-full border border-slate-200">
+                Your Report • Awaiting Claim
+              </div>
+            )
+          ) : (
             <button
               onClick={() => onClaimItem(item)}
               className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white bg-[#371B7A] hover:bg-[#2C1563] active:scale-95 transition-all shadow-sm cursor-pointer"
             >
               <span>Claim This Item</span>
             </button>
-          ) : (
-            <div className="flex-1 text-center py-2 text-xs font-bold text-emerald-700 bg-emerald-50 rounded-full border border-emerald-200">
-              Resolved & Returned
-            </div>
           )}
 
           <button
