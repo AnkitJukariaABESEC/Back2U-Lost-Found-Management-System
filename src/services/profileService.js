@@ -85,12 +85,15 @@ export const profileService = {
     let found = profiles.find((p) => p.email?.toLowerCase() === clean);
 
     // 2. If not found locally, query MongoDB Atlas
+    let cloudDisconnected = false;
     if (!found) {
       try {
         const res = await fetch(`/api/profiles?email=${encodeURIComponent(clean)}`);
         if (res.ok) {
           const data = await res.json();
-          if (data.success && data.profile) {
+          if (data.connected === false) {
+            cloudDisconnected = true;
+          } else if (data.success && data.profile) {
             found = data.profile;
             // Cache locally
             profiles.push(found);
@@ -105,6 +108,14 @@ export const profileService = {
     if (found) {
       this.setCurrentUser(found);
       return { success: true, profile: found };
+    }
+
+    if (cloudDisconnected) {
+      return {
+        success: false,
+        message:
+          'Cloud database (MongoDB) is currently disconnected, so IDs saved on another device cannot sync yet. Please allow 0.0.0.0/0 in MongoDB Atlas Network Access and check MONGODB_URI in Vercel.',
+      };
     }
 
     return {

@@ -1,5 +1,9 @@
 import { getDatabase, isMongoConfigured } from './lib/mongodb.js';
 
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export default async function handler(req, res) {
   // CORS Headers
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -37,7 +41,7 @@ export default async function handler(req, res) {
       if (email) {
         const cleanEmail = email.trim().toLowerCase();
         const profile = await collection.findOne({
-          email: { $regex: new RegExp(`^${cleanEmail}$`, 'i') },
+          email: { $regex: new RegExp(`^${escapeRegex(cleanEmail)}$`, 'i') },
         });
 
         if (profile) {
@@ -49,11 +53,12 @@ export default async function handler(req, res) {
 
       if (query) {
         const cleanQuery = query.trim().toLowerCase();
+        const escapedQuery = escapeRegex(cleanQuery);
         const profile = await collection.findOne({
           $or: [
-            { email: { $regex: new RegExp(`^${cleanQuery}$`, 'i') } },
-            { rollNumber: { $regex: new RegExp(`^${cleanQuery}$`, 'i') } },
-            { admissionNumber: { $regex: new RegExp(`^${cleanQuery}$`, 'i') } },
+            { email: { $regex: new RegExp(`^${escapedQuery}$`, 'i') } },
+            { rollNumber: { $regex: new RegExp(`^${escapedQuery}$`, 'i') } },
+            { admissionNumber: { $regex: new RegExp(`^${escapedQuery}$`, 'i') } },
             { id: query },
           ],
         });
@@ -97,7 +102,7 @@ export default async function handler(req, res) {
       };
 
       await collection.updateOne(
-        { email: { $regex: new RegExp(`^${cleanEmail}$`, 'i') } },
+        { email: { $regex: new RegExp(`^${escapeRegex(cleanEmail)}$`, 'i') } },
         { $set: profileToSave },
         { upsert: true }
       );
