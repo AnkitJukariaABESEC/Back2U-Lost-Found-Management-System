@@ -35,17 +35,22 @@ export const ItemCard = ({
   const getStatusBadge = () => {
     switch (item.status) {
       case 'AVAILABLE':
-        return (
+        return isFound ? (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/95 text-emerald-700 shadow-sm border border-emerald-200/80">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             Available to Claim
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/95 text-[#EA580C] shadow-sm border border-orange-200/80">
+            <span className="w-2 h-2 rounded-full bg-[#EA580C] animate-pulse" />
+            Still Missing
           </span>
         );
       case 'CLAIM_PENDING':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/95 text-amber-700 shadow-sm border border-amber-200/80">
             <Clock className="w-3.5 h-3.5 text-amber-600" />
-            Claim Under Review
+            {isFound ? 'Claim Under Review' : 'Lead Under Review'}
           </span>
         );
       case 'HANDED_TO_OFFICE':
@@ -231,27 +236,31 @@ export const ItemCard = ({
               <button
                 onClick={() => onOpenDetails(item)}
                 className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all shadow-sm cursor-pointer"
-                title="Review claimant proof and approve claim"
+                title={isFound ? 'Review claimant proof and approve claim' : 'Review who found your item'}
               >
                 <Check className="w-4 h-4" />
                 <span>
-                  {pendingClaims.length > 1
-                    ? `Approve Claims (${pendingClaims.length})`
-                    : 'Approve Claim'}
+                  {isFound
+                    ? pendingClaims.length > 1
+                      ? `Approve Claims (${pendingClaims.length})`
+                      : 'Approve Claim'
+                    : pendingClaims.length > 1
+                    ? `Review Finder Leads (${pendingClaims.length})`
+                    : 'Review Finder Lead'}
                 </span>
               </button>
             ) : pinIssuedClaims.length > 0 ? (
               <button
                 onClick={() => onOpenDetails(item)}
                 className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all shadow-sm cursor-pointer"
-                title="Enter the claimant's 4-digit Handover PIN at meetup"
+                title="Enter the 4-digit Handover PIN at meetup"
               >
                 <KeyRound className="w-4 h-4" />
                 <span>Verify Handover PIN</span>
               </button>
             ) : (
               <div className="flex-1 text-center py-2.5 px-3 text-xs font-semibold text-slate-500 bg-slate-50 rounded-full border border-slate-200">
-                Your Report • Awaiting Claim
+                {isFound ? 'Your Report • Awaiting Claim' : 'Your Lost Report • Searching'}
               </div>
             )
           ) : myActiveClaim ? (
@@ -271,16 +280,24 @@ export const ItemCard = ({
               ) : (
                 <>
                   <Clock className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Claim Submitted • Pending</span>
+                  <span>{isFound ? 'Claim Submitted • Pending' : 'Found Lead Sent • Pending'}</span>
                 </>
               )}
             </button>
-          ) : (
+          ) : isFound ? (
             <button
               onClick={() => onClaimItem(item)}
               className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white bg-[#371B7A] hover:bg-[#2C1563] active:scale-95 transition-all shadow-sm cursor-pointer"
             >
               <span>Claim This Item</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => onClaimItem(item)}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all shadow-sm cursor-pointer"
+            >
+              <Check className="w-4 h-4" />
+              <span>I Found This Item</span>
             </button>
           )}
 

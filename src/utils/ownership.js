@@ -22,18 +22,20 @@ export function isItemReporter(item, currentProfile) {
   const itemProfileEmail = item.finderProfile?.email?.trim().toLowerCase();
   const itemContactEmail = item.contactEmail?.trim().toLowerCase();
 
-  if (profileEmail && (itemProfileEmail || itemContactEmail)) {
-    return profileEmail === itemProfileEmail || profileEmail === itemContactEmail;
+  if (profileEmail && (profileEmail === itemProfileEmail || profileEmail === itemContactEmail)) {
+    return true;
   }
 
-  if (currentProfile.id && item.finderProfile?.id) {
-    return currentProfile.id === item.finderProfile.id;
+  if (currentProfile.id && item.finderProfile?.id && currentProfile.id === item.finderProfile.id) {
+    return true;
   }
 
-  const profileRoll = currentProfile.rollNumber?.trim().toUpperCase();
-  const itemRoll = item.rollNumber?.trim().toUpperCase();
-  if (profileRoll && itemRoll) {
-    return profileRoll === itemRoll;
+  if (!itemProfileEmail && !itemContactEmail && !item.finderProfile?.id) {
+    const profileRoll = currentProfile.rollNumber?.trim().toUpperCase();
+    const itemRoll = item.rollNumber?.trim().toUpperCase();
+    if (profileRoll && itemRoll) {
+      return profileRoll === itemRoll;
+    }
   }
 
   return false;

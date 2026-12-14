@@ -45,6 +45,7 @@ export const ClaimModal = ({
 
   if (!isOpen || !item) return null;
 
+  const isLostReport = item.reportType === 'LOST';
   const alreadyClaimed = claims.some(
     (c) => c.itemId === item.id && c.status !== 'REJECTED' && isClaimOwner(c, currentProfile)
   );
@@ -124,8 +125,14 @@ export const ClaimModal = ({
               <ShieldCheck className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="text-lg font-bold tracking-tight">Claim Item Ownership</h2>
-              <p className="text-xs text-indigo-100">Verified Identity & Handshake Process</p>
+              <h2 className="text-lg font-bold tracking-tight">
+                {isLostReport ? 'Report Found Lost Item' : 'Claim Item Ownership'}
+              </h2>
+              <p className="text-xs text-indigo-100">
+                {isLostReport
+                  ? 'Notify the owner & coordinate safe return'
+                  : 'Verified Identity & Handshake Process'}
+              </p>
             </div>
           </div>
           <button
@@ -141,14 +148,25 @@ export const ClaimModal = ({
             <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="text-xl font-bold text-slate-900">Claim Registered Successfully!</h3>
+            <h3 className="text-xl font-bold text-slate-900">
+              {isLostReport ? 'Owner Notified Successfully!' : 'Claim Registered Successfully!'}
+            </h3>
             <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-              Your claim for <span className="font-semibold text-slate-900">"{item.title}"</span> has been logged. 
-              Once <span className="font-medium text-indigo-600">{item.finderOrSeekerName}</span> approves your proof, you will receive a <strong>4-digit Handover PIN</strong> to complete pickup safely.
+              {isLostReport ? (
+                <>
+                  Your find report for <span className="font-semibold text-slate-900">"{item.title}"</span> has been sent to{' '}
+                  <span className="font-medium text-indigo-600">{item.finderOrSeekerName}</span>. Once confirmed, they can issue a <strong>4-digit Handover PIN</strong> for safe return.
+                </>
+              ) : (
+                <>
+                  Your claim for <span className="font-semibold text-slate-900">"{item.title}"</span> has been logged. 
+                  Once <span className="font-medium text-indigo-600">{item.finderOrSeekerName}</span> approves your proof, you will receive a <strong>4-digit Handover PIN</strong> to complete pickup safely.
+                </>
+              )}
             </p>
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500 text-left space-y-1">
               <div><strong>Item:</strong> {item.title}</div>
-              <div><strong>Location Found:</strong> {item.location}</div>
+              <div><strong>{isLostReport ? 'Last Seen:' : 'Location Found:'}</strong> {item.location}</div>
               {item.officeHandoverLocation && (
                 <div><strong>Collection Point:</strong> {item.officeHandoverLocation}</div>
               )}
@@ -316,10 +334,11 @@ export const ClaimModal = ({
                 </div>
               )}
 
-              {/* Proof of Ownership */}
+              {/* Proof / Found Lead Details */}
               <div>
                 <label htmlFor="claimant-proof" className="block text-xs font-bold text-slate-700 mb-1">
-                  Confidential Proof of Ownership <span className="text-rose-500">*</span>
+                  {isLostReport ? 'Where Did You Find It & Handover Details' : 'Confidential Proof of Ownership'}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <textarea
                   id="claimant-proof"
@@ -327,11 +346,17 @@ export const ClaimModal = ({
                   rows={2}
                   value={proofDetails}
                   onChange={(e) => setProofDetails(e.target.value)}
-                  placeholder="Describe unique details (e.g., contents inside wallet, serial number, case color, exact spot lost)..."
+                  placeholder={
+                    isLostReport
+                      ? 'Describe where you found it and where/when the owner can collect it (or if deposited at Security Desk)...'
+                      : 'Describe unique details (e.g., contents inside wallet, serial number, case color, exact spot lost)...'
+                  }
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
                 />
                 <p className="mt-1 text-[11px] text-slate-500">
-                  Visible only to the finder and campus security for verification.
+                  {isLostReport
+                    ? 'Visible only to the owner and campus security.'
+                    : 'Visible only to the finder and campus security for verification.'}
                 </p>
               </div>
 
@@ -380,7 +405,7 @@ export const ClaimModal = ({
                 type="submit"
                 className="px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 shadow-md shadow-indigo-200 transition-all cursor-pointer"
               >
-                Confirm Claim
+                {isLostReport ? 'Notify Owner' : 'Confirm Claim'}
               </button>
             </div>
           </form>

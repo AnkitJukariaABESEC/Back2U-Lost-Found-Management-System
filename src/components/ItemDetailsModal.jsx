@@ -41,6 +41,7 @@ export const ItemDetailsModal = ({
 
   if (!isOpen || !item) return null;
 
+  const isFound = item.reportType === 'FOUND';
   const isReporter = isItemReporter(item, currentProfile);
   const shouldBlur = Boolean(item.blurPhoto && !isReporter);
 
@@ -146,7 +147,9 @@ export const ItemDetailsModal = ({
             <div className="flex items-center gap-2 text-slate-700">
               <MapPin className="w-4 h-4 text-indigo-600 shrink-0" />
               <div>
-                <span className="text-[11px] text-slate-400 block">Found Location</span>
+                <span className="text-[11px] text-slate-400 block">
+                  {isFound ? 'Found Location' : 'Last Seen Location'}
+                </span>
                 <span className="font-semibold text-slate-900">{item.location}</span>
               </div>
             </div>
@@ -218,7 +221,11 @@ export const ItemDetailsModal = ({
               className="mt-3.5 w-full py-2.5 px-3 rounded-xl bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-semibold text-xs flex items-center justify-center gap-2 shadow-2xs transition-colors cursor-pointer"
             >
               <IdCard className="w-4 h-4 text-indigo-600" />
-              <span>View Finder's Verified Campus Profile & Direct Contact</span>
+              <span>
+                {isFound
+                  ? "View Finder's Verified Campus Profile & Direct Contact"
+                  : "View Owner's Verified Campus Profile & Direct Contact"}
+              </span>
             </button>
           </div>
 
@@ -227,14 +234,16 @@ export const ItemDetailsModal = ({
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-indigo-600" />
-                Claims & Handshake Log ({itemClaims.length})
+                {isFound ? 'Claims & Handshake Log' : 'Finder Leads & Handover Log'} ({itemClaims.length})
               </span>
               <span className="text-[11px] text-slate-500">Confidential Verification</span>
             </h4>
 
             {itemClaims.length === 0 ? (
               <p className="text-xs text-slate-500 italic">
-                No active claims have been filed for this item yet.
+                {isFound
+                  ? 'No active claims have been filed for this item yet.'
+                  : 'No one has reported finding this lost item yet.'}
               </p>
             ) : (
               <div className="space-y-3">
@@ -428,10 +437,14 @@ export const ItemDetailsModal = ({
                   onClose();
                   onClaimItem(item);
                 }}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-200 transition-all active:scale-95 cursor-pointer"
+                className={`inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-md transition-all active:scale-95 cursor-pointer ${
+                  isFound
+                    ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-200'
+                    : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-200'
+                }`}
               >
-                <Clock className="w-4 h-4" />
-                <span>Claim This Item</span>
+                {isFound ? <Clock className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+                <span>{isFound ? 'Claim This Item' : 'I Found This Item'}</span>
               </button>
             )}
           </div>
