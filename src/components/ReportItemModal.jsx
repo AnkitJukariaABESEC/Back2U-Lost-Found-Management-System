@@ -49,8 +49,8 @@ export const ReportItemModal = ({
   const [contactEmail, setContactEmail] = useState('');
   const [admissionNo, setAdmissionNo] = useState('');
 
-  // Anti-Fake Claim Security Settings (for FOUND items)
-  const [blurPhoto, setBlurPhoto] = useState(initialType === 'FOUND');
+  // Anti-Fake Claim Security Settings
+  const [blurPhoto, setBlurPhoto] = useState(true);
   const [securityQuestion, setSecurityQuestion] = useState('');
   const [securityExpectedAnswer, setSecurityExpectedAnswer] = useState('');
 
@@ -64,7 +64,7 @@ export const ReportItemModal = ({
   useEffect(() => {
     if (isOpen) {
       setReportType(initialType);
-      setBlurPhoto(initialType === 'FOUND');
+      setBlurPhoto(true);
       setError('');
     }
     if (currentProfile) {
@@ -129,7 +129,7 @@ export const ReportItemModal = ({
       admissionNumber: admissionNo.trim() || undefined,
       officeHandoverLocation: isHandedToDesk ? deskLocation : undefined,
       finderProfile: linkedProfile,
-      blurPhoto: reportType === 'FOUND' ? blurPhoto : false,
+      blurPhoto,
       securityQuestion: reportType === 'FOUND' ? securityQuestion.trim() : undefined,
       securityExpectedAnswer:
         reportType === 'FOUND' && securityExpectedAnswer.trim()
@@ -237,10 +237,7 @@ export const ReportItemModal = ({
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => {
-                  setReportType('FOUND');
-                  setBlurPhoto(true);
-                }}
+                onClick={() => setReportType('FOUND')}
                 className={`py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
                   reportType === 'FOUND'
                     ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-200'
@@ -251,10 +248,7 @@ export const ReportItemModal = ({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setReportType('LOST');
-                  setBlurPhoto(false);
-                }}
+                onClick={() => setReportType('LOST')}
                 className={`py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
                   reportType === 'LOST'
                     ? 'bg-amber-600 text-white border-amber-600 shadow-md shadow-amber-200'
@@ -511,10 +505,10 @@ export const ReportItemModal = ({
                     src={imageUrl}
                     alt="Preview"
                     className={`w-full h-full object-cover transition-all ${
-                      reportType === 'FOUND' && blurPhoto ? 'blur-sm scale-110' : ''
+                      blurPhoto ? 'blur-sm scale-110' : ''
                     }`}
                   />
-                  {reportType === 'FOUND' && blurPhoto && (
+                  {blurPhoto && (
                     <span className="absolute bottom-1 left-1 right-1 text-[9px] font-bold text-white bg-slate-900/75 px-1.5 py-0.5 rounded-md text-center">
                       Blurred Publicly
                     </span>
@@ -528,25 +522,23 @@ export const ReportItemModal = ({
                   </button>
                 </div>
 
-                {reportType === 'FOUND' && (
-                  <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 cursor-pointer max-w-sm">
-                    <input
-                      type="checkbox"
-                      checked={blurPhoto}
-                      onChange={(e) => setBlurPhoto(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
-                    />
-                    <div className="text-xs">
-                      <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                        <EyeOff className="w-3.5 h-3.5 text-amber-600" />
-                        Blur photo on public feed (Recommended)
-                      </span>
-                      <span className="text-[11px] text-slate-600 block mt-0.5">
-                        Prevents strangers from zooming in to copy ID numbers, stickers, or card details. You still see it clearly.
-                      </span>
-                    </div>
-                  </label>
-                )}
+                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 cursor-pointer max-w-sm">
+                  <input
+                    type="checkbox"
+                    checked={blurPhoto}
+                    onChange={(e) => setBlurPhoto(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <div className="text-xs">
+                    <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                      <EyeOff className="w-3.5 h-3.5 text-amber-600" />
+                      Blur photo on public feed (Recommended)
+                    </span>
+                    <span className="text-[11px] text-slate-600 block mt-0.5">
+                      Prevents strangers from zooming in on ID numbers, cards, or private item details. You still see it clearly.
+                    </span>
+                  </div>
+                </label>
               </div>
             )}
           </div>
