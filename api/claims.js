@@ -50,12 +50,16 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'PATCH') {
-      const { id, status } = req.body || {};
+      const { id, status, handoverPin } = req.body || {};
       if (!id || !status) {
         return res.status(400).json({ error: 'Claim ID and status required' });
       }
-      await collection.updateOne({ id }, { $set: { status, updatedAt: new Date().toISOString() } });
-      return res.status(200).json({ success: true, id, status });
+      const updateFields = { status, updatedAt: new Date().toISOString() };
+      if (handoverPin !== undefined) {
+        updateFields.handoverPin = handoverPin;
+      }
+      await collection.updateOne({ id }, { $set: updateFields });
+      return res.status(200).json({ success: true, id, status, handoverPin });
     }
 
     return res.status(405).json({ error: 'Method not allowed' });

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { 
   X, 
   MapPin, 
@@ -13,10 +14,14 @@ import {
   ShieldCheck, 
   Check, 
   XCircle,
-  IdCard
+  IdCard,
+  EyeOff,
+  KeyRound,
+  HelpCircle,
+  AlertCircle
 } from 'lucide-react';
 import { CATEGORIES } from '../lib/constants.js';
-import { isItemReporter } from '../utils/ownership.js';
+import { isItemReporter, isClaimOwner } from '../utils/ownership.js';
 
 export const ItemDetailsModal = ({
   item,
@@ -25,14 +30,19 @@ export const ItemDetailsModal = ({
   isOpen,
   onClose,
   onClaimItem,
+  onIssueHandoverPin,
   onApproveClaim,
   onRejectClaim,
   onMarkReturned,
   onViewProfile,
 }) => {
+  const [pinInputs, setPinInputs] = useState({});
+  const [pinErrors, setPinErrors] = useState({});
+
   if (!isOpen || !item) return null;
 
   const isReporter = isItemReporter(item, currentProfile);
+  const shouldBlur = Boolean(item.blurPhoto && !isReporter);
 
   const categoryMeta = CATEGORIES.find((c) => c.id === item.category) || {
     label: item.category,
@@ -41,6 +51,22 @@ export const ItemDetailsModal = ({
   };
 
   const itemClaims = claims.filter((c) => c.itemId === item.id);
+  const myActiveClaim = itemClaims.find(
+    (c) => c.status !== 'REJECTED' && isClaimOwner(c, currentProfile)
+  );
+
+  const handleVerifyPinSubmit = (claim) => {
+    const entered = (pinInputs[claim.id] || '').trim();
+    if (!entered || entered !== String(claim.handoverPin)) {
+      setPinErrors((prev) => ({
+        ...prev,
+        [claim.id]: 'Incorrect 4-digit Handover PIN. Ask the claimant for the PIN displayed on their screen.',
+      }));
+      return;
+    }
+    setPinErrors((prev) => ({ ...prev, [claim.id]: '' }));
+    onApproveClaim(claim.id);
+  };
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
@@ -69,12 +95,23 @@ export const ItemDetailsModal = ({
         <div className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
           {/* Main Showcase Image */}
           {item.imageUrl && (
-            <div className="w-full h-64 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shadow-xs">
+            <div className="relative w-full h-64 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shadow-xs">
               <img
                 src={item.imageUrl}
                 alt={item.title}
-                className="w-full h-full object-cover"
+                className={`w-full h-full object-cover ${shouldBlur ? 'blur-lg scale-110' : ''}`}
               />
+              {shouldBlur && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/35 text-white p-4 text-center">
+                  <EyeOff className="w-8 h-8 mb-1.5 text-white/90" />
+                  <span className="text-xs font-bold uppercase tracking-wider">
+                    Photo Blurred for Security
+                  </span>
+                  <span className="text-[11px] text-white/85 mt-0.5 max-w-xs">
+                    High-resolution details are hidden to prevent fake claims. Only the real owner can pass the secret verification question.
+                  </span>
+                </div>
+              )}
             </div>
           )}
 
@@ -87,6 +124,22 @@ export const ItemDetailsModal = ({
               {item.description}
             </p>
           </div>
+
+          {/* Reporter's Private Security Question & Expected Answer Note */}
+          {isReporter && item.securityQuestion && (
+            <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs space-y-1">
+              <div className="font-bold text-emerald-900 flex items-center gap-1.5">
+                <HelpCircle className="w-4 h-4 text-emerald-700" />
+                <span>Your Secret Verification Question (Private Summary)</span>
+              </div>
+              <p className="text-emerald-950 font-medium">Q: {item.securityQuestion}</p>
+              {item.securityExpectedAnswer && (
+                <p className="text-emerald-800">
+                  <strong>Your Expected Answer Note:</strong> {item.securityExpectedAnswer}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Location & Date grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm">
@@ -124,7 +177,7 @@ export const ItemDetailsModal = ({
           <div className="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-100">
             <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-900 mb-3 flex items-center justify-between">
               <span>{item.reportType === 'FOUND' ? 'Finder Information' : 'Poster Information'}</span>
-              <span className="text-[11px] font-normal text-indigo-700">Registered Student</span>
+              <span className="text-[11px] font-normal text-indigo-700">Verified Campus Member</span>
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
@@ -185,62 +238,158 @@ export const ItemDetailsModal = ({
               </p>
             ) : (
               <div className="space-y-3">
-                {itemClaims.map((claim) => (
-                  <div
-                    key={claim.id}
-                    className="p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-xs space-y-2 text-xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="font-semibold text-slate-900">
-                        {claim.claimantName} ({claim.claimantRollNo})
+                {itemClaims.map((claim) => {
+                  const isClaimantOwner = isClaimOwner(claim, currentProfile);
+                  const canViewProof = isReporter || isClaimantOwner;
+
+                  return (
+                    <div
+                      key={claim.id}
+                      className="p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-xs space-y-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="font-semibold text-slate-900">
+                          {claim.claimantName} ({claim.claimantRollNo})
+                          {claim.claimantEmail && (
+                            <span className="block text-[11px] font-normal text-slate-500">
+                              {claim.claimantEmail}
+                            </span>
+                          )}
+                        </div>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                          claim.status === 'APPROVED'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : claim.status === 'PIN_ISSUED'
+                            ? 'bg-indigo-100 text-indigo-800'
+                            : claim.status === 'REJECTED'
+                            ? 'bg-rose-100 text-rose-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}>
+                          {claim.status === 'PIN_ISSUED' ? 'PIN ISSUED' : claim.status}
+                        </span>
                       </div>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        claim.status === 'APPROVED'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : claim.status === 'REJECTED'
-                          ? 'bg-rose-100 text-rose-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}>
-                        {claim.status}
-                      </span>
-                    </div>
 
-                    <div className="text-slate-600">
-                      <strong>Class:</strong> {claim.claimantClass} | <strong>Contact:</strong> {claim.claimantContact}
-                    </div>
-
-                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-100 text-slate-700">
-                      <strong>Submitted Proof:</strong>{' '}
-                      {isReporter ||
-                      (currentProfile?.rollNumber &&
-                        claim.claimantRollNo?.toUpperCase() ===
-                          currentProfile.rollNumber.trim().toUpperCase())
-                        ? claim.proofDetails
-                        : 'Confidential — visible only to the item reporter.'}
-                    </div>
-
-                    {/* Verification Actions for Reporter */}
-                    {isReporter && claim.status === 'PENDING' && (
-                      <div className="pt-2 flex items-center gap-2">
-                        <button
-                          onClick={() => onApproveClaim(claim.id)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-xs cursor-pointer"
-                          title="Approves claim, confirms return, and automatically deletes item from active feed"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Approve Claim & Return (Auto-Delete)</span>
-                        </button>
-                        <button
-                          onClick={() => onRejectClaim(claim.id)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 transition-colors cursor-pointer"
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>Reject Claim</span>
-                        </button>
+                      <div className="text-slate-600">
+                        <strong>Class:</strong> {claim.claimantClass} | <strong>Contact:</strong> {claim.claimantContact}
                       </div>
-                    )}
-                  </div>
-                ))}
+
+                      {/* Confidential Answer & Proof Details */}
+                      <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 text-slate-700 space-y-1.5">
+                        {canViewProof ? (
+                          <>
+                            {claim.securityAnswer && (
+                              <div>
+                                <strong className="text-indigo-900">Answer to Security Question:</strong>{' '}
+                                <span className="font-semibold text-indigo-950">{claim.securityAnswer}</span>
+                              </div>
+                            )}
+                            <div>
+                              <strong>Submitted Proof:</strong> {claim.proofDetails}
+                            </div>
+                            {claim.proofImageUrl && (
+                              <div className="pt-1">
+                                <span className="block text-[11px] font-semibold text-slate-500 mb-1">
+                                  Attached Proof Photo:
+                                </span>
+                                <img
+                                  src={claim.proofImageUrl}
+                                  alt="Claimant proof"
+                                  className="w-36 h-36 rounded-xl object-cover border border-slate-200"
+                                />
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="text-slate-500 italic">
+                            Confidential proof & verification answer — visible only to the item reporter.
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Claimant's Handover PIN Banner (ONLY visible to approved claimant) */}
+                      {isClaimantOwner && claim.status === 'PIN_ISSUED' && claim.handoverPin && (
+                        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
+                          <div className="text-emerald-900">
+                            <div className="font-bold flex items-center gap-1.5">
+                              <KeyRound className="w-4 h-4 text-emerald-700" />
+                              <span>Your Claim Was Approved!</span>
+                            </div>
+                            <p className="text-[11px] text-emerald-700 mt-0.5">
+                              Share this 4-digit PIN with {item.finderOrSeekerName} only when collecting your item in person.
+                            </p>
+                          </div>
+                          <div className="px-3.5 py-2 rounded-xl bg-white border-2 border-emerald-400 text-emerald-900 font-mono text-lg font-black tracking-widest shrink-0">
+                            {claim.handoverPin}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Verification Actions for Reporter (Step 1: Approve & Generate PIN, or Reject) */}
+                      {isReporter && claim.status === 'PENDING' && (
+                        <div className="pt-1 flex flex-wrap items-center gap-2">
+                          <button
+                            onClick={() => onIssueHandoverPin(claim.id)}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-xs cursor-pointer"
+                            title="Approves the claim and sends a 4-digit Handover PIN to the claimant for safe meetup verification"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Approve Claim &amp; Generate Handover PIN</span>
+                          </button>
+                          <button
+                            onClick={() => onRejectClaim(claim.id)}
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 transition-colors cursor-pointer"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>Reject Claim</span>
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Handover PIN Verification for Reporter (Step 2: Enter claimant's 4-digit PIN to complete return) */}
+                      {isReporter && claim.status === 'PIN_ISSUED' && (
+                        <div className="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 space-y-2">
+                          <div className="font-bold text-indigo-950 flex items-center gap-1.5">
+                            <KeyRound className="w-4 h-4 text-indigo-600" />
+                            <span>Meetup Handover Verification</span>
+                          </div>
+                          <p className="text-[11px] text-indigo-700">
+                            Ask {claim.claimantName} for the 4-digit Handover PIN shown on their Back2U screen to confirm physical handover and close this listing.
+                          </p>
+                          {pinErrors[claim.id] && (
+                            <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] flex items-center gap-1.5">
+                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                              <span>{pinErrors[claim.id]}</span>
+                            </div>
+                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={4}
+                              value={pinInputs[claim.id] || ''}
+                              onChange={(e) =>
+                                setPinInputs((prev) => ({
+                                  ...prev,
+                                  [claim.id]: e.target.value.replace(/\D/g, ''),
+                                }))
+                              }
+                              placeholder="4-digit PIN"
+                              className="w-32 px-3 py-2 rounded-lg border border-indigo-300 bg-white font-mono text-sm font-bold tracking-widest text-center focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleVerifyPinSubmit(claim)}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs cursor-pointer"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Verify PIN &amp; Complete Return</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -258,7 +407,7 @@ export const ItemDetailsModal = ({
               <button
                 onClick={() => onMarkReturned(item.id)}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200 transition-colors cursor-pointer"
-                title="Mark as returned to rightful student"
+                title="Mark as returned directly (e.g. via Security Desk)"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Mark as Returned</span>
@@ -273,7 +422,7 @@ export const ItemDetailsModal = ({
             >
               Close
             </button>
-            {!isReporter && item.status !== 'RETURNED' && (
+            {!isReporter && !myActiveClaim && item.status !== 'RETURNED' && (
               <button
                 onClick={() => {
                   onClose();

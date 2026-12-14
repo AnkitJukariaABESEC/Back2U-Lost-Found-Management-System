@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, Mail, LogIn, AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { isAllowedCollegeEmail } from '../utils/ownership.js';
 
 export const LoginModal = ({
   isOpen,
@@ -21,6 +22,10 @@ export const LoginModal = ({
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Please enter a valid college email address.');
+      return;
+    }
+    if (!isAllowedCollegeEmail(cleanEmail)) {
+      setError('Only official ABES college email IDs ending with @abes.ac.in are allowed.');
       return;
     }
 
@@ -93,11 +98,11 @@ export const LoginModal = ({
               autoFocus
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. rahul.21cs@college.edu"
+              placeholder="e.g. ankit.25b01010709@abes.ac.in"
               className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden transition-all shadow-xs"
             />
             <p className="mt-1.5 text-[11px] text-slate-400">
-              Only your registered email is needed to sign in instantly.
+              Sign in with your registered <span className="font-semibold text-indigo-600">@abes.ac.in</span> college email.
             </p>
           </div>
 

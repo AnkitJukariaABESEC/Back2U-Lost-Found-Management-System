@@ -293,13 +293,16 @@ export const itemService = {
     return newClaim;
   },
 
-  // Update claim status: when APPROVED, automatically deletes the item from feed!
-  async updateClaimStatus(claimId, status) {
+  // Update claim status:
+  // - PIN_ISSUED: stores handoverPin and keeps item in CLAIM_PENDING until physical meetup
+  // - APPROVED: confirms handover and automatically deletes the item from feed
+  // - REJECTED: restores item to AVAILABLE if no other active claims remain
+  async updateClaimStatus(claimId, status, extra = {}) {
     try {
       await fetch('/api/claims', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: claimId, status }),
+        body: JSON.stringify({ id: claimId, status, ...extra }),
       });
     } catch {
       // fallback
@@ -313,7 +316,7 @@ export const itemService = {
       const updatedClaims = claims.map((c) => {
         if (c.id === claimId) {
           targetItemId = c.itemId;
-          return { ...c, status };
+          return { ...c, status, ...extra };
         }
         return c;
       });
@@ -323,8 +326,15 @@ export const itemService = {
       if (targetItemId) {
         if (status === 'APPROVED') {
           await this.deleteItem(targetItemId);
-        } else {
-          await this.updateItemStatus(targetItemId, 'AVAILABLE');
+        } else if (status === 'PIN_ISSUED') {
+          await this.updateItemStatus(targetItemId, 'CLAIM_PENDING');
+        } else if (status === 'REJECTED') {
+          const hasOtherActiveClaims = updatedClaims.some(
+            (c) => c.itemId === targetItemId && (c.status === 'PENDING' || c.status === 'PIN_ISSUED')
+          );
+          if (!hasOtherActiveClaims) {
+            await this.updateItemStatus(targetItemId, 'AVAILABLE');
+          }
         }
       }
     } catch {

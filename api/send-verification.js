@@ -21,6 +21,13 @@ export default async function handler(req, res) {
   }
 
   const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail.endsWith('@abes.ac.in') || cleanEmail.indexOf('@') <= 0) {
+    return res.status(400).json({
+      success: false,
+      error: 'INVALID_COLLEGE_EMAIL',
+      message: 'Only official ABES college email IDs ending with @abes.ac.in are allowed.',
+    });
+  }
   const name = recipientName || 'Campus Member';
 
   const htmlTemplate = `

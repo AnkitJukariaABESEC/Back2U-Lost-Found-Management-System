@@ -22,6 +22,7 @@ import {
 import confetti from 'canvas-confetti';
 import { emailService } from '../services/emailService.js';
 import { compressImage } from '../utils/imageCompressor.js';
+import { isAllowedCollegeEmail } from '../utils/ownership.js';
 
 const BRANCHES = [
   'Computer Science and Engineering (CSE-1)',
@@ -197,7 +198,11 @@ export const CampusIdModal = ({
     const cleanEmail = email.trim().toLowerCase();
 
     if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
-      setError('Please provide a valid college email address first (e.g., yourname@college.edu).');
+      setError('Please provide a valid college email address first (e.g., yourname@abes.ac.in).');
+      return;
+    }
+    if (!isAllowedCollegeEmail(cleanEmail)) {
+      setError('Only official ABES college email IDs ending with @abes.ac.in are allowed.');
       return;
     }
 
@@ -247,6 +252,10 @@ export const CampusIdModal = ({
     }
     if (!email.trim() || !email.includes('@')) {
       setError('Please provide a valid college email ID.');
+      return;
+    }
+    if (!isAllowedCollegeEmail(email)) {
+      setError('Only official ABES college email IDs ending with @abes.ac.in are allowed to sign up.');
       return;
     }
     if (!isEmailVerified) {
@@ -418,7 +427,7 @@ export const CampusIdModal = ({
                     if (isEmailVerified) setIsEmailVerified(false);
                     setLinkSent(false);
                   }}
-                  placeholder="e.g. name@college.edu"
+                  placeholder="e.g. name@abes.ac.in"
                   className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-hidden ${
                     isEmailVerified
                       ? 'border-emerald-300 bg-emerald-50/30 focus:ring-2 focus:ring-emerald-500'
@@ -447,6 +456,9 @@ export const CampusIdModal = ({
                   </button>
                 )}
               </div>
+              <p className="mt-1 text-[11px] text-slate-400">
+                Only official <span className="font-semibold text-indigo-600">@abes.ac.in</span> college emails are allowed.
+              </p>
             </div>
           </div>
 

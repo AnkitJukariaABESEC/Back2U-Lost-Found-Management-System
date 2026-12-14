@@ -11,10 +11,12 @@ import {
   ShieldAlert,
   IdCard,
   Phone,
-  Check
+  Check,
+  EyeOff,
+  KeyRound
 } from 'lucide-react';
 import { CATEGORIES } from '../lib/constants.js';
-import { isItemReporter } from '../utils/ownership.js';
+import { isItemReporter, isClaimOwner } from '../utils/ownership.js';
 
 export const ItemCard = ({
   item,
@@ -22,7 +24,6 @@ export const ItemCard = ({
   currentProfile,
   onOpenDetails,
   onClaimItem,
-  onApproveClaim,
   onViewProfile,
 }) => {
   const categoryMeta = CATEGORIES.find((c) => c.id === item.category) || {
@@ -80,10 +81,13 @@ export const ItemCard = ({
 
   const isFound = item.reportType === 'FOUND';
   const isReporter = isItemReporter(item, currentProfile);
-  const pendingClaims = claims.filter(
-    (c) => c.itemId === item.id && c.status === 'PENDING'
+  const shouldBlur = Boolean(item.blurPhoto && !isReporter);
+  const itemClaims = claims.filter((c) => c.itemId === item.id);
+  const pendingClaims = itemClaims.filter((c) => c.status === 'PENDING');
+  const pinIssuedClaims = itemClaims.filter((c) => c.status === 'PIN_ISSUED');
+  const myActiveClaim = itemClaims.find(
+    (c) => c.status !== 'REJECTED' && isClaimOwner(c, currentProfile)
   );
-  const firstPendingClaim = pendingClaims[0];
 
   return (
     <div className="group bg-white rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-xl hover:border-purple-200 transition-all duration-300 flex flex-col overflow-hidden">
@@ -93,13 +97,24 @@ export const ItemCard = ({
           <img
             src={item.imageUrl}
             alt={item.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className={`w-full h-full object-cover transition-transform duration-500 ${
+              shouldBlur ? 'blur-md scale-110' : 'group-hover:scale-105'
+            }`}
             loading="lazy"
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-purple-50/50 to-slate-100 text-slate-400">
             <ShieldAlert className="w-10 h-10 mb-1 text-slate-300" />
             <span className="text-xs font-medium text-slate-400">Photo not provided</span>
+          </div>
+        )}
+
+        {shouldBlur && item.imageUrl && (
+          <div className="absolute bottom-3.5 left-3.5">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900/75 text-white backdrop-blur-xs">
+              <EyeOff className="w-3 h-3" />
+              <span>Protected Preview</span>
+            </span>
           </div>
         )}
 
@@ -212,15 +227,11 @@ export const ItemCard = ({
               Resolved & Returned
             </div>
           ) : isReporter ? (
-            firstPendingClaim ? (
+            pendingClaims.length > 0 ? (
               <button
-                onClick={() =>
-                  pendingClaims.length === 1 && onApproveClaim
-                    ? onApproveClaim(firstPendingClaim.id)
-                    : onOpenDetails(item)
-                }
+                onClick={() => onOpenDetails(item)}
                 className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all shadow-sm cursor-pointer"
-                title={`Approve claim by ${firstPendingClaim.claimantName}`}
+                title="Review claimant proof and approve claim"
               >
                 <Check className="w-4 h-4" />
                 <span>
@@ -229,11 +240,41 @@ export const ItemCard = ({
                     : 'Approve Claim'}
                 </span>
               </button>
+            ) : pinIssuedClaims.length > 0 ? (
+              <button
+                onClick={() => onOpenDetails(item)}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all shadow-sm cursor-pointer"
+                title="Enter the claimant's 4-digit Handover PIN at meetup"
+              >
+                <KeyRound className="w-4 h-4" />
+                <span>Verify Handover PIN</span>
+              </button>
             ) : (
               <div className="flex-1 text-center py-2.5 px-3 text-xs font-semibold text-slate-500 bg-slate-50 rounded-full border border-slate-200">
                 Your Report • Awaiting Claim
               </div>
             )
+          ) : myActiveClaim ? (
+            <button
+              onClick={() => onOpenDetails(item)}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                myActiveClaim.status === 'PIN_ISSUED'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                  : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+              }`}
+            >
+              {myActiveClaim.status === 'PIN_ISSUED' ? (
+                <>
+                  <KeyRound className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Handover PIN: {myActiveClaim.handoverPin}</span>
+                </>
+              ) : (
+                <>
+                  <Clock className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Claim Submitted • Pending</span>
+                </>
+              )}
+            </button>
           ) : (
             <button
               onClick={() => onClaimItem(item)}

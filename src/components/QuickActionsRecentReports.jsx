@@ -1,7 +1,9 @@
 import { ArrowRight, MapPin, Box, Gift, Sparkles, Clock, PackageSearch } from 'lucide-react';
+import { isItemReporter } from '../utils/ownership.js';
 
 export const QuickActionsRecentReports = ({
   recentItems = [],
+  currentProfile,
   onOpenReportWithType,
   onOpenDetails,
   onScrollToBrowse,
@@ -114,6 +116,7 @@ export const QuickActionsRecentReports = ({
             <div className="space-y-3">
               {displayItems.map((item) => {
                 const isFound = item.reportType === 'FOUND';
+                const shouldBlur = item.blurPhoto && !isItemReporter(item, currentProfile);
                 return (
                   <div
                     key={item.id}
@@ -127,7 +130,7 @@ export const QuickActionsRecentReports = ({
                           <img
                             src={item.imageUrl}
                             alt={item.title}
-                            className="w-full h-full object-cover"
+                            className={`w-full h-full object-cover ${shouldBlur ? 'blur-sm scale-110' : ''}`}
                             loading="lazy"
                           />
                         ) : (

@@ -6,11 +6,18 @@ import {
   Sparkles,
   AlertCircle,
   IdCard,
-  UserCheck
+  UserCheck,
+  ShieldCheck,
+  EyeOff
 } from 'lucide-react';
 import { CATEGORIES, CAMPUS_LOCATIONS } from '../lib/constants.js';
 import { compressImage } from '../utils/imageCompressor.js';
 
+const SECURITY_QUESTION_PRESETS = [
+  'What wallpaper, case, or sticker is on it?',
+  'What items or cards are inside?',
+  'Describe a unique mark, serial, or hidden detail',
+];
 const PRESET_IMAGES = [
   { label: 'Student ID', url: 'https://images.unsplash.com/photo-1578328819058-b69f3a3b0f6b?w=600&auto=format&fit=crop&q=80' },
   { label: 'AirPods / Tech', url: 'https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?w=600&auto=format&fit=crop&q=80' },
@@ -42,14 +49,24 @@ export const ReportItemModal = ({
   const [contactEmail, setContactEmail] = useState('');
   const [admissionNo, setAdmissionNo] = useState('');
 
+  // Anti-Fake Claim Security Settings (for FOUND items)
+  const [blurPhoto, setBlurPhoto] = useState(initialType === 'FOUND');
+  const [securityQuestion, setSecurityQuestion] = useState('');
+  const [securityExpectedAnswer, setSecurityExpectedAnswer] = useState('');
+
   // Campus Security Handover
   const [isHandedToDesk, setIsHandedToDesk] = useState(false);
   const [deskLocation, setDeskLocation] = useState('Main Gate Security Office (Post A)');
 
   const [error, setError] = useState('');
 
-  // Auto-fill from currentProfile if available
+  // Auto-fill from currentProfile and sync initialType when modal opens
   useEffect(() => {
+    if (isOpen) {
+      setReportType(initialType);
+      setBlurPhoto(initialType === 'FOUND');
+      setError('');
+    }
     if (currentProfile) {
       setFinderName(currentProfile.name || '');
       setRollNumber(currentProfile.rollNumber || '');
@@ -62,7 +79,7 @@ export const ReportItemModal = ({
       setContactEmail(currentProfile.email || '');
       setAdmissionNo(currentProfile.admissionNumber || '');
     }
-  }, [currentProfile, isOpen]);
+  }, [currentProfile, isOpen, initialType]);
 
   if (!isOpen) return null;
 
@@ -74,6 +91,10 @@ export const ReportItemModal = ({
     }
     if (!finderName.trim() || !rollNumber.trim() || !classDept.trim()) {
       setError('Name, Roll Number / ID, and Department are required.');
+      return;
+    }
+    if (reportType === 'FOUND' && !securityQuestion.trim()) {
+      setError('Please enter a Secret Verification Question (or click a quick preset) so only the real owner can claim this item.');
       return;
     }
 
@@ -108,8 +129,22 @@ export const ReportItemModal = ({
       admissionNumber: admissionNo.trim() || undefined,
       officeHandoverLocation: isHandedToDesk ? deskLocation : undefined,
       finderProfile: linkedProfile,
+      blurPhoto: reportType === 'FOUND' ? blurPhoto : false,
+      securityQuestion: reportType === 'FOUND' ? securityQuestion.trim() : undefined,
+      securityExpectedAnswer:
+        reportType === 'FOUND' && securityExpectedAnswer.trim()
+          ? securityExpectedAnswer.trim()
+          : undefined,
     });
 
+    setTitle('');
+    setDescription('');
+    setLocation('');
+    setImageUrl('');
+    setSecurityQuestion('');
+    setSecurityExpectedAnswer('');
+    setIsHandedToDesk(false);
+    setError('');
     onClose();
   };
 
@@ -202,7 +237,10 @@ export const ReportItemModal = ({
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setReportType('FOUND')}
+                onClick={() => {
+                  setReportType('FOUND');
+                  setBlurPhoto(true);
+                }}
                 className={`py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
                   reportType === 'FOUND'
                     ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-200'
@@ -213,7 +251,10 @@ export const ReportItemModal = ({
               </button>
               <button
                 type="button"
-                onClick={() => setReportType('LOST')}
+                onClick={() => {
+                  setReportType('LOST');
+                  setBlurPhoto(false);
+                }}
                 className={`py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
                   reportType === 'LOST'
                     ? 'bg-amber-600 text-white border-amber-600 shadow-md shadow-amber-200'
@@ -464,18 +505,109 @@ export const ReportItemModal = ({
             </div>
 
             {imageUrl && (
-              <div className="mt-3 relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 shadow-xs">
-                <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => setImageUrl('')}
-                  className="absolute top-1 right-1 p-1 rounded-full bg-slate-900/70 text-white hover:bg-slate-900 cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
+              <div className="mt-3 flex flex-wrap items-center gap-4">
+                <div className="relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 shadow-xs shrink-0">
+                  <img
+                    src={imageUrl}
+                    alt="Preview"
+                    className={`w-full h-full object-cover transition-all ${
+                      reportType === 'FOUND' && blurPhoto ? 'blur-sm scale-110' : ''
+                    }`}
+                  />
+                  {reportType === 'FOUND' && blurPhoto && (
+                    <span className="absolute bottom-1 left-1 right-1 text-[9px] font-bold text-white bg-slate-900/75 px-1.5 py-0.5 rounded-md text-center">
+                      Blurred Publicly
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl('')}
+                    className="absolute top-1 right-1 p-1 rounded-full bg-slate-900/70 text-white hover:bg-slate-900 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+
+                {reportType === 'FOUND' && (
+                  <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 cursor-pointer max-w-sm">
+                    <input
+                      type="checkbox"
+                      checked={blurPhoto}
+                      onChange={(e) => setBlurPhoto(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <div className="text-xs">
+                      <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                        <EyeOff className="w-3.5 h-3.5 text-amber-600" />
+                        Blur photo on public feed (Recommended)
+                      </span>
+                      <span className="text-[11px] text-slate-600 block mt-0.5">
+                        Prevents strangers from zooming in to copy ID numbers, stickers, or card details. You still see it clearly.
+                      </span>
+                    </div>
+                  </label>
+                )}
               </div>
             )}
           </div>
+
+          {/* Anti-Fake Claim Secret Verification Question (FOUND items only) */}
+          {reportType === 'FOUND' && (
+            <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-3">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+                    Owner Verification Question (Anti-Fake Claim Protection)
+                  </h4>
+                  <p className="text-[11px] text-emerald-700">
+                    Only claimants will see this question when trying to claim — never shown on the public card.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="security-question" className="block text-xs font-bold text-slate-700 mb-1">
+                  Secret Question for Real Owner <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="security-question"
+                  type="text"
+                  required
+                  value={securityQuestion}
+                  onChange={(e) => setSecurityQuestion(e.target.value)}
+                  placeholder="e.g. What wallpaper or sticker is on the back?"
+                  className="w-full px-3.5 py-2 rounded-xl border border-emerald-200 bg-white text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                />
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {SECURITY_QUESTION_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setSecurityQuestion(preset)}
+                      className="text-[10px] px-2.5 py-1 rounded-full bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors cursor-pointer"
+                    >
+                      + {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="security-answer" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Expected Answer Note <span className="text-[11px] font-normal text-slate-500">(Private — visible only to you)</span>
+                </label>
+                <input
+                  id="security-answer"
+                  type="text"
+                  value={securityExpectedAnswer}
+                  onChange={(e) => setSecurityExpectedAnswer(e.target.value)}
+                  placeholder="e.g. Spider-Man sticker / Blue SBI card inside"
+                  className="w-full px-3.5 py-2 rounded-xl border border-emerald-200 bg-white text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Campus Security Desk Checkbox */}
           {reportType === 'FOUND' && (

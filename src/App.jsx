@@ -17,7 +17,7 @@ import { Footer } from './components/Footer.jsx';
 import { itemService } from './services/itemService.js';
 import { profileService } from './services/profileService.js';
 import { emailService } from './services/emailService.js';
-import { isItemReporter } from './utils/ownership.js';
+import { isItemReporter, isClaimOwner, isAllowedCollegeEmail } from './utils/ownership.js';
 import { Search, SearchX, Sparkles, Filter, PackageSearch, CheckCircle2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -87,6 +87,10 @@ export default function App() {
 
     if (verifyEmail && token) {
       const cleanEmail = decodeURIComponent(verifyEmail).trim().toLowerCase();
+      if (!isAllowedCollegeEmail(cleanEmail)) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      }
       emailService.markEmailVerified(cleanEmail);
       setVerifiedEmailNotice(cleanEmail);
 
@@ -195,6 +199,13 @@ export default function App() {
     if (isItemReporter(item, currentProfile)) {
       return;
     }
+    const alreadyClaimed = claims.some(
+      (c) => c.itemId === item.id && c.status !== 'REJECTED' && isClaimOwner(c, currentProfile)
+    );
+    if (alreadyClaimed) {
+      handleOpenDetails(item);
+      return;
+    }
     setSelectedItemForClaim(item);
     setIsClaimModalOpen(true);
   };
@@ -212,7 +223,26 @@ export default function App() {
     setIsDetailsModalOpen(true);
   };
 
-  // Automatic delete when claim is approved
+  // Step 1 of Handover: Approve proof and issue a 4-digit Handover PIN to the claimant
+  const handleIssueHandoverPin = async (claimId) => {
+    const handoverPin = String(Math.floor(1000 + Math.random() * 9000));
+    await itemService.updateClaimStatus(claimId, 'PIN_ISSUED', { handoverPin });
+    setClaims((prev) =>
+      prev.map((c) => (c.id === claimId ? { ...c, status: 'PIN_ISSUED', handoverPin } : c))
+    );
+    try {
+      confetti({
+        particleCount: 50,
+        spread: 50,
+        origin: { y: 0.6 },
+      });
+    } catch {
+      // ignore
+    }
+    await loadData();
+  };
+
+  // Step 2 of Handover (or direct completion): Automatic delete when PIN verified & claim approved
   const handleApproveClaim = async (claimId) => {
     await itemService.updateClaimStatus(claimId, 'APPROVED');
     try {
@@ -336,6 +366,7 @@ export default function App() {
       {/* Quick Actions (Report Lost Item / Report Found Item) & Recent Reports (No Demo Items) */}
       <QuickActionsRecentReports
         recentItems={items}
+        currentProfile={currentProfile}
         onOpenReportWithType={handleOpenReportModal}
         onOpenDetails={handleOpenDetails}
         onScrollToBrowse={scrollToBrowse}
@@ -491,7 +522,6 @@ export default function App() {
                 currentProfile={currentProfile}
                 onOpenDetails={handleOpenDetails}
                 onClaimItem={handleOpenClaimModal}
-                onApproveClaim={handleApproveClaim}
                 onViewProfile={handleViewProfile}
               />
             ))}
@@ -523,18 +553,24 @@ export default function App() {
 
       <ClaimModal
         item={selectedItemForClaim}
+        claims={claims}
+        currentProfile={currentProfile}
         isOpen={isClaimModalOpen}
         onClose={() => setIsClaimModalOpen(false)}
         onSubmitClaim={handleSubmitClaim}
       />
 
       <ItemDetailsModal
-        item={selectedItemForDetails}
+        item={
+          items.find((it) => it.id === selectedItemForDetails?.id) ||
+          selectedItemForDetails
+        }
         claims={claims}
         currentProfile={currentProfile}
         isOpen={isDetailsModalOpen}
         onClose={() => setIsDetailsModalOpen(false)}
         onClaimItem={handleOpenClaimModal}
+        onIssueHandoverPin={handleIssueHandoverPin}
         onApproveClaim={handleApproveClaim}
         onRejectClaim={handleRejectClaim}
         onMarkReturned={handleMarkReturned}
