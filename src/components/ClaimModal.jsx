@@ -211,8 +211,13 @@ export const ClaimModal = ({
                 <h4 className="text-xs font-bold text-slate-900 truncate">{item.title}</h4>
                 <p className="text-[11px] text-slate-500 truncate">Location: {item.location}</p>
                 <p className="text-[11px] text-indigo-700 font-medium truncate">
-                  Reporter: {item.finderOrSeekerName} ({item.rollNumber})
+                  {isLostReport ? 'Owner' : 'Reporter'}: {item.finderOrSeekerName} ({item.rollNumber})
                 </p>
+                {isLostReport && item.reward && (
+                  <p className="text-[11px] text-amber-700 font-bold truncate mt-0.5">
+                    Reward Offered: {item.reward}
+                  </p>
+                )}
               </div>
             </div>
 

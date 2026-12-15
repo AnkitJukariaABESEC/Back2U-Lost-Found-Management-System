@@ -155,8 +155,14 @@ export const QuickActionsRecentReports = ({
                       </div>
                     </div>
 
-                    {/* Status Pill Badge (Found = Mint, Lost = Soft Rose) */}
-                    <div className="shrink-0 pl-2">
+                    {/* Status & Reward Pill Badges */}
+                    <div className="shrink-0 pl-2 flex items-center gap-1.5">
+                      {!isFound && item.reward && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900">
+                          <Gift className="w-3 h-3 text-amber-600" />
+                          <span>{item.reward}</span>
+                        </span>
+                      )}
                       <span
                         className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${
                           isFound

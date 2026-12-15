@@ -18,7 +18,9 @@ import {
   EyeOff,
   KeyRound,
   HelpCircle,
-  AlertCircle
+  AlertCircle,
+  Gift,
+  Trash2
 } from 'lucide-react';
 import { CATEGORIES } from '../lib/constants.js';
 import { isItemReporter, isClaimOwner } from '../utils/ownership.js';
@@ -34,10 +36,12 @@ export const ItemDetailsModal = ({
   onApproveClaim,
   onRejectClaim,
   onMarkReturned,
+  onDeleteLostItem,
   onViewProfile,
 }) => {
   const [pinInputs, setPinInputs] = useState({});
   const [pinErrors, setPinErrors] = useState({});
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (!isOpen || !item) return null;
 
@@ -125,6 +129,21 @@ export const ItemDetailsModal = ({
               {item.description}
             </p>
           </div>
+
+          {/* Reward Offered Banner (LOST items with reward) */}
+          {!isFound && item.reward && (
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center shrink-0">
+                <Gift className="w-5 h-5 text-amber-600" />
+              </div>
+              <div>
+                <h4 className="font-bold text-amber-950">Finder Reward Offered: {item.reward}</h4>
+                <p className="text-xs text-amber-800 mt-0.5">
+                  The owner has offered this thank-you reward if you find and help return this item.
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Reporter's Private Security Question & Expected Answer Note */}
           {isReporter && item.securityQuestion && (
@@ -405,28 +424,68 @@ export const ItemDetailsModal = ({
         </div>
 
         {/* Modal Footer Actions */}
-        <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             {item.status === 'RETURNED' ? (
               <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 Case Resolved
               </span>
             ) : isReporter ? (
-              <button
-                onClick={() => onMarkReturned(item.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200 transition-colors cursor-pointer"
-                title="Mark as returned directly (e.g. via Security Desk)"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Mark as Returned</span>
-              </button>
+              <>
+                <button
+                  onClick={() => onMarkReturned(item.id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200 transition-colors cursor-pointer"
+                  title="Mark as returned directly (e.g. via Security Desk)"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Mark as Returned</span>
+                </button>
+
+                {!isFound && onDeleteLostItem && (
+                  confirmDelete ? (
+                    <div className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-1.5">
+                      <span className="text-xs font-bold text-rose-800">Delete lost report?</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmDelete(false);
+                          onDeleteLostItem(item.id);
+                        }}
+                        className="px-2.5 py-1 rounded-lg text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer"
+                      >
+                        Yes, Delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(false)}
+                        className="px-2 py-1 rounded-lg text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:text-white hover:bg-rose-600 border border-rose-200 bg-rose-50/70 transition-colors cursor-pointer"
+                      title="Voluntarily delete your lost item report"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete Report</span>
+                    </button>
+                  )
+                )}
+              </>
             ) : null}
           </div>
 
           <div className="flex items-center gap-2">
             <button
-              onClick={onClose}
+              onClick={() => {
+                setConfirmDelete(false);
+                onClose();
+              }}
               className="px-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
             >
               Close

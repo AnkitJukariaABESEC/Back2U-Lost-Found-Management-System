@@ -268,6 +268,7 @@ export default function App() {
   const handleMarkReturned = async (itemId) => {
     await itemService.deleteItem(itemId);
     setItems((prev) => prev.filter((it) => it.id !== itemId));
+    setClaims((prev) => prev.filter((c) => c.itemId !== itemId));
     try {
       confetti({
         particleCount: 50,
@@ -279,6 +280,21 @@ export default function App() {
     }
     setIsDetailsModalOpen(false);
     setSelectedItemForDetails(null);
+  };
+
+  // Voluntary delete allowed only for the owner who reported a LOST item
+  const handleDeleteLostItem = async (itemId) => {
+    const target = items.find((it) => it.id === itemId);
+    if (!target || target.reportType !== 'LOST' || !isItemReporter(target, currentProfile)) {
+      return;
+    }
+    await itemService.deleteItem(itemId);
+    setItems((prev) => prev.filter((it) => it.id !== itemId));
+    setClaims((prev) => prev.filter((c) => c.itemId !== itemId));
+    if (selectedItemForDetails?.id === itemId) {
+      setIsDetailsModalOpen(false);
+      setSelectedItemForDetails(null);
+    }
   };
 
   // Filtered Items Logic (Search by item name, description, student name, roll number, or location)
@@ -522,6 +538,7 @@ export default function App() {
                 currentProfile={currentProfile}
                 onOpenDetails={handleOpenDetails}
                 onClaimItem={handleOpenClaimModal}
+                onDeleteLostItem={handleDeleteLostItem}
                 onViewProfile={handleViewProfile}
               />
             ))}
@@ -574,6 +591,7 @@ export default function App() {
         onApproveClaim={handleApproveClaim}
         onRejectClaim={handleRejectClaim}
         onMarkReturned={handleMarkReturned}
+        onDeleteLostItem={handleDeleteLostItem}
         onViewProfile={handleViewProfile}
       />
 

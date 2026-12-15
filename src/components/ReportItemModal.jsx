@@ -8,10 +8,13 @@ import {
   IdCard,
   UserCheck,
   ShieldCheck,
-  EyeOff
+  EyeOff,
+  Gift
 } from 'lucide-react';
 import { CATEGORIES, CAMPUS_LOCATIONS } from '../lib/constants.js';
 import { compressImage } from '../utils/imageCompressor.js';
+
+const REWARD_PRESETS = ['₹100', '₹200', '₹500', 'Coffee / Canteen Treat'];
 
 const SECURITY_QUESTION_PRESETS = [
   'What wallpaper, case, or sticker is on it?',
@@ -53,6 +56,7 @@ export const ReportItemModal = ({
   const [blurPhoto, setBlurPhoto] = useState(true);
   const [securityQuestion, setSecurityQuestion] = useState('');
   const [securityExpectedAnswer, setSecurityExpectedAnswer] = useState('');
+  const [reward, setReward] = useState('');
 
   // Campus Security Handover
   const [isHandedToDesk, setIsHandedToDesk] = useState(false);
@@ -130,6 +134,7 @@ export const ReportItemModal = ({
       officeHandoverLocation: isHandedToDesk ? deskLocation : undefined,
       finderProfile: linkedProfile,
       blurPhoto,
+      reward: reportType === 'LOST' && reward.trim() ? reward.trim() : undefined,
       securityQuestion: reportType === 'FOUND' ? securityQuestion.trim() : undefined,
       securityExpectedAnswer:
         reportType === 'FOUND' && securityExpectedAnswer.trim()
@@ -141,6 +146,7 @@ export const ReportItemModal = ({
     setDescription('');
     setLocation('');
     setImageUrl('');
+    setReward('');
     setSecurityQuestion('');
     setSecurityExpectedAnswer('');
     setIsHandedToDesk(false);
@@ -542,6 +548,49 @@ export const ReportItemModal = ({
               </div>
             )}
           </div>
+
+          {/* Optional Reward Section (LOST items only) */}
+          {reportType === 'LOST' && (
+            <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+              <div className="flex items-center gap-2">
+                <Gift className="w-4 h-4 text-amber-600 shrink-0" />
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-amber-950">
+                    Reward for Finder <span className="font-normal normal-case text-amber-700">(Optional)</span>
+                  </h4>
+                  <p className="text-[11px] text-amber-800">
+                    Offer a small thank-you reward to encourage anyone who finds your item to return it.
+                  </p>
+                </div>
+              </div>
+
+              <input
+                id="lost-reward"
+                type="text"
+                value={reward}
+                onChange={(e) => setReward(e.target.value)}
+                placeholder="e.g. ₹200, Coffee Treat, or Gratitude Gift"
+                className="w-full px-3.5 py-2 rounded-xl border border-amber-200 bg-white text-sm focus:ring-2 focus:ring-amber-500 focus:outline-hidden"
+              />
+
+              <div className="flex flex-wrap gap-1.5">
+                {REWARD_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setReward(preset)}
+                    className={`text-[10px] px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
+                      reward === preset
+                        ? 'bg-amber-500 text-white border-amber-500 font-bold'
+                        : 'bg-white hover:bg-amber-100 text-amber-900 border-amber-200'
+                    }`}
+                  >
+                    + {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Anti-Fake Claim Secret Verification Question (FOUND items only) */}
           {reportType === 'FOUND' && (
